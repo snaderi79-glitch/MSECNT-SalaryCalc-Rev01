@@ -19,7 +19,8 @@ function setDefaults(){
  for(const k of ['netexp','ins','days','married','kids','supp','bonus','cloth','food','lodge','transp','over','target','risk','delay'])$(k).value=d[k];
 }
 function params(){
- const c=CON.find(c=>String(c[0])===String($('contract').value))||['','-','-',0];
+ const man=$('method').value==='دستی';
+ const c:any=man?[$('contractm').value,$('employer').value,$('subject').value,num('coef')]:(CON.find(c=>String(c[0])===String($('contract').value))||['','-','-',0]);
  const exp=num('exp'),idx=Math.min(Math.floor(exp),25);
  const feeK=(FEE[$('role').value]||[])[idx]||0;
  const method=$('method').value;
@@ -42,7 +43,7 @@ function model(p:any,k:any,base:any){
  const ins=k.emp*ib+w;
  const C=ins+k.eid+base/12*k.f+hk/12*k.f+k.other+hk;
  const over=p.over*p.B, risk=k.riskT*p.B, ceil=.1667*p.B;
- const short=Math.max(0,ceil-.3*ib), pre=p.B-C-over-short-risk, taxc=Math.max(0,.25*pre);
+ const short=Math.max(0,ceil-(k.emp+k.wk)*ib), pre=p.B-C-over-short-risk, taxc=Math.max(0,.25*pre);
  return {hk,ib,w,t,ins,C,over,risk,short,pre,taxc,net:pre-taxc,empNet:hk-w-t,ceil};
 }
 function baseFromNet(p:any,k:any,net:any){
@@ -68,14 +69,18 @@ function pie(p:any,m:any){
  $('lg').innerHTML=it.map((x,i)=>`<div><i style="background:${COL[i]}"></i>${x[0]}: <b>${(x[1]/tot*100).toFixed(1)}٪</b></div>`).join('');
 }
 function calc(){
- const p=params(),k=consts(p);p.base=baseFromNet(p,k,p.netexp);$('site').value=p.c[1];
- $('employer').value=p.c[1];$('ph').innerHTML=`<b>محاسبه حقوق حکمی (ناخالص) بر اساس قرارداد کارفرما</b><br>نام و نام خانوادگی: <b>${$('ename').value||'-'}</b> &nbsp; شماره پرسنلی: <b>${$('eid').value||'-'}</b> &nbsp; محل خدمت: <b>${$('site').value||'-'}</b><br>شماره قرارداد: <b>${$('contract').value}</b> &nbsp; کارفرما: <b>${p.c[1]}</b> &nbsp; رده: <b>${$('role').value}</b>`;$('subject').value=p.c[2];$('coef').value=p.c[3];$('feebase').value=nf(p.feeK*100);$('B').value=nf(p.B);$('status').value=p.st;
+ const p=params(),k=consts(p);p.base=baseFromNet(p,k,p.netexp);if($('method').value!=='دستی')$('site').value=p.c[1];
+ const man=$('method').value==='دستی';if(!man)$('employer').value=p.c[1];$('ph').innerHTML=`<b>محاسبه حقوق حکمی (ناخالص) بر اساس قرارداد کارفرما</b><br>نام و نام خانوادگی: <b>${$('ename').value||'-'}</b> &nbsp; شماره پرسنلی: <b>${$('eid').value||'-'}</b> &nbsp; محل خدمت: <b>${$('site').value||'-'}</b><br>شماره قرارداد: <b>${p.c[0]}</b> &nbsp; کارفرما: <b>${p.c[1]}</b> &nbsp; رده: <b>${$('role').value}</b>`;if(!man){$('subject').value=p.c[2];$('coef').value=p.c[3];}$('feebase').value=nf(p.feeK*100);$('B').value=nf(p.B);$('status').value=p.st;
  {const dm=$('method').value==='دستی',hr=$('mmode').value==='ساعتی';
  $('mmode').closest('div').style.opacity=dm?1:.5;
  for(const i of ['manual','hrate','hours'])$(i).closest('div').style.opacity=dm?1:.5;
  $('manual').closest('div').style.display=hr?'none':'';
  $('hrate').closest('div').style.display=hr?'':'none';$('hours').closest('div').style.display=hr?'':'none';
- $('mmode').closest('div').style.display=dm?'':'none';}
+ $('mmode').closest('div').style.display=dm?'':'none';
+ $('contract').closest('div').style.display=dm?'none':'';$('contractm').closest('div').style.display=dm?'':'none';
+ for(const i of ['site','employer','subject','coef','contractm'])$(i).readOnly=!dm;
+ for(const i of ['role','exp'])$(i).disabled=dm;
+ qa('[data-st="exp"]').forEach((b:any)=>b.disabled=dm);}
  const m=model(p,k,p.base);p.target=p.B>0?m.net/p.B:0;$('target').value=(p.target*100).toFixed(2);$('hkro').value=nf(m.hk);$('basero').value=nf(p.base);const tg=p.target*p.B;
  $('kpis').innerHTML=`<div class="kpi k1"><span>دریافتی ماهانه (B)</span><b>${nf(p.B)}</b></div><div class="kpi k2"><span>هزینه کل شرکت (C)</span><b>${nf(m.C)}</b></div><div class="kpi k3 ${m.net>0?'':'neg'}"><span>سود خالص</span><b>${nf(m.net)}</b></div><div class="kpi k4"><span>حاشیه سود / نسبت B÷C</span><b>${pf(p.B?m.net/p.B:0)} · ${(p.B/m.C).toFixed(2)}</b></div>`;
  pie(p,m);
@@ -117,9 +122,19 @@ function calc(){
  ['سود خالص',(t:any)=>nf(t.s.m.net)],['نسبت B÷حکمی',(t:any)=>t.s.m.hk>0?(p.B/t.s.m.hk).toFixed(3):'-'],['نسبت B/C',(t:any)=>(p.B/t.s.m.C).toFixed(3)],
  ['اختلاف با حکمی فعلی',(t:any)=>nf(t.s.m.hk-cur)],['وضعیت',(t:any)=>t.cur?'وضع فعلی':t.s.ok?'قابل دستیابی ✔':'غیرقابل دستیابی']];
  $('ceo').innerHTML=(CL as any[]).map((l:any)=>`<tr><th>${l[0]}</th>${T.map(t=>`<td class="n ${t.cur?'hl':''}">${l[1](t)}</td>`).join('')}</tr>`).join('');
+ {const X=num('bxin')/100,Bc=p.B;
+  const fn=(b:number)=>{const q={...p,B:b};return model(q,k,p.base).net-X*b};
+  let lo=0,hi=1e11;for(let i=0;i<100;i++){const mid=(lo+hi)/2;if(fn(mid)<0)lo=mid;else hi=mid}
+  const Bn=(lo+hi)/2,q={...p,B:Bn},mn=model(q,k,p.base),ok=fn(hi)>0&&Bn>0;
+  const inc=Bc>0?(Bn-Bc)/Bc:0;
+  const rows=[['سود خالص هدف (X٪ از B جدید)',pf(X)],['حقوق (خالص) کارمند (A) — ثابت',nf(mn.empNet)],['حقوق پایه (ناخالص) — ثابت',nf(p.base)],['B فعلی (دریافتی از کارفرما)',nf(Bc)],
+   ['B محاسبه‌شده برای سود هدف',ok?nf(Bn):'-'],['افزایش B (ریال)',ok?nf(Bn-Bc):'-'],['درصد افزایش (یا کاهش منفی) B نسبت به B فعلی',ok?pf(inc):'-'],
+   ['هزینه کل شرکت (C)',ok?nf(mn.C):'-'],['سود خالص حاصل',ok?nf(mn.net):'-'],['سود خالص ÷ B جدید (بررسی)',ok?pf(mn.net/Bn):'-'],['وضعیت',ok?'قابل دستیابی ✔':'غیرقابل دستیابی']];
+  $('bxo').innerHTML=rows.map((r:any)=>(row as any)(r[0],r[1],r[0].startsWith('درصد')?'b':'')).join('');
+ }
  window._s1=s1;qa('.seg').forEach(x=>x._s&&x._s());save();
 }
-const KEYS=['ename','eid','method','manual','mmode','hrate','hours','contract','role','exp','netexp','ins','days','married','kids','supp','bonus','cloth','food','lodge','transp','over','target','risk','delay'];
+const KEYS=['bxin','ename','eid','method','contractm','employer','subject','coef','site','manual','mmode','hrate','hours','contract','role','exp','netexp','ins','days','married','kids','supp','bonus','cloth','food','lodge','transp','over','target','risk','delay'];
 function save(){try{const o:any={};KEYS.forEach(k=>o[k]=$(k).value);localStorage.setItem('msecnt2',JSON.stringify(o))}catch(e){}}
 function load(){try{const o=JSON.parse(localStorage.getItem('msecnt2')||'null');if(o)KEYS.forEach(k=>{if(o[k]!=null)$(k).value=o[k]})}catch(e){}}
 function fmtMoney(e:any){const v=num(e.id);e.value=v?Math.round(v).toLocaleString('en-US'):(e.value===''?'':'0')}

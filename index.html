@@ -69,7 +69,7 @@ tr.sh td{background:#2E75B6;color:#fff;font-weight:700}tr.b td{font-weight:700}t
 <div><label>نوع ورودی دستی</label><select id="mmode" hidden><option>ماهانه</option><option>ساعتی</option></select><div class="seg" data-for="mmode"></div></div>
 <div><label>نرخ حق‌الزحمه ساعتی (تومان)</label><input class="money" id="hrate" inputmode="decimal"></div>
 <div><label>ساعات کار در ماه</label><input id="hours" inputmode="decimal"></div>
-<div><label>شماره قرارداد</label><select id="contract"></select></div>
+<div><label>شماره قرارداد</label><select id="contract"></select></div><div style="display:none"><label>شماره قرارداد (دستی)</label><input id="contractm"></div>
 <div><label>کارفرما</label><input id="employer" readonly></div>
 <div><label>موضوع قرارداد</label><input id="subject" readonly></div>
 <div><label>ضریب قرارداد</label><input id="coef" readonly></div>
@@ -155,7 +155,8 @@ tr.sh td{background:#2E75B6;color:#fff;font-weight:700}tr.b td{font-weight:700}t
     for (const k of ["netexp", "ins", "days", "married", "kids", "supp", "bonus", "cloth", "food", "lodge", "transp", "over", "target", "risk", "delay"]) $(k).value = d[k];
   }
   function params() {
-    const c = CON2.find((c2) => String(c2[0]) === String($("contract").value)) || ["", "-", "-", 0];
+    const man = $("method").value === "دستی";
+    const c = man ? [$("contractm").value, $("employer").value, $("subject").value, num("coef")] : CON2.find((c2) => String(c2[0]) === String($("contract").value)) || ["", "-", "-", 0];
     const exp = num("exp"), idx = Math.min(Math.floor(exp), 25);
     const feeK = (FEE[$("role").value] || [])[idx] || 0;
     const method = $("method").value;
@@ -257,11 +258,14 @@ tr.sh td{background:#2E75B6;color:#fff;font-weight:700}tr.b td{font-weight:700}t
   function calc() {
     const p = params(), k = consts(p);
     p.base = baseFromNet(p, k, p.netexp);
-    $("site").value = p.c[1];
-    $("employer").value = p.c[1];
-    $("ph").innerHTML = `<b>محاسبه حقوق حکمی (ناخالص) بر اساس قرارداد کارفرما</b><br>نام و نام خانوادگی: <b>${$("ename").value || "-"}</b> &nbsp; شماره پرسنلی: <b>${$("eid").value || "-"}</b> &nbsp; محل خدمت: <b>${$("site").value || "-"}</b><br>شماره قرارداد: <b>${$("contract").value}</b> &nbsp; کارفرما: <b>${p.c[1]}</b> &nbsp; رده: <b>${$("role").value}</b>`;
-    $("subject").value = p.c[2];
-    $("coef").value = p.c[3];
+    if ($("method").value !== "دستی") $("site").value = p.c[1];
+    const man = $("method").value === "دستی";
+    if (!man) $("employer").value = p.c[1];
+    $("ph").innerHTML = `<b>محاسبه حقوق حکمی (ناخالص) بر اساس قرارداد کارفرما</b><br>نام و نام خانوادگی: <b>${$("ename").value || "-"}</b> &nbsp; شماره پرسنلی: <b>${$("eid").value || "-"}</b> &nbsp; محل خدمت: <b>${$("site").value || "-"}</b><br>شماره قرارداد: <b>${p.c[0]}</b> &nbsp; کارفرما: <b>${p.c[1]}</b> &nbsp; رده: <b>${$("role").value}</b>`;
+    if (!man) {
+      $("subject").value = p.c[2];
+      $("coef").value = p.c[3];
+    }
     $("feebase").value = nf(p.feeK * 100);
     $("B").value = nf(p.B);
     $("status").value = p.st;
@@ -273,6 +277,11 @@ tr.sh td{background:#2E75B6;color:#fff;font-weight:700}tr.b td{font-weight:700}t
       $("hrate").closest("div").style.display = hr ? "" : "none";
       $("hours").closest("div").style.display = hr ? "" : "none";
       $("mmode").closest("div").style.display = dm ? "" : "none";
+      $("contract").closest("div").style.display = dm ? "none" : "";
+      $("contractm").closest("div").style.display = dm ? "" : "none";
+      for (const i of ["site", "employer", "subject", "coef", "contractm"]) $(i).readOnly = !dm;
+      for (const i of ["role", "exp"]) $(i).disabled = dm;
+      qa('[data-st="exp"]').forEach((b) => b.disabled = dm);
     }
     const m = model(p, k, p.base);
     p.target = p.B > 0 ? m.net / p.B : 0;
@@ -347,7 +356,7 @@ tr.sh td{background:#2E75B6;color:#fff;font-weight:700}tr.b td{font-weight:700}t
     qa(".seg").forEach((x) => x._s && x._s());
     save();
   }
-  var KEYS = ["bxin", "ename", "eid", "method", "manual", "mmode", "hrate", "hours", "contract", "role", "exp", "netexp", "ins", "days", "married", "kids", "supp", "bonus", "cloth", "food", "lodge", "transp", "over", "target", "risk", "delay"];
+  var KEYS = ["bxin", "ename", "eid", "method", "contractm", "employer", "subject", "coef", "site", "manual", "mmode", "hrate", "hours", "contract", "role", "exp", "netexp", "ins", "days", "married", "kids", "supp", "bonus", "cloth", "food", "lodge", "transp", "over", "target", "risk", "delay"];
   function save() {
     try {
       const o = {};
