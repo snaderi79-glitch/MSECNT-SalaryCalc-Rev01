@@ -178,6 +178,7 @@
     const tg = p.target * p.B;
     $("kpis").innerHTML = `<div class="kpi k1"><span>دریافتی ماهانه (B)</span><b>${nf(p.B)}</b></div><div class="kpi k2"><span>هزینه کل شرکت (C)</span><b>${nf(m.C)}</b></div><div class="kpi k3 ${m.net > 0 ? "" : "neg"}"><span>سود خالص</span><b>${nf(m.net)}</b></div><div class="kpi k4"><span>حاشیه سود / نسبت B÷C</span><b>${pf(p.B ? m.net / p.B : 0)} · ${(p.B / m.C).toFixed(2)}</b></div>`;
     pie(p, m);
+    window._ex = [["دریافتی از کارفرما (B)", nf(p.B)], ["حقوق پایه", nf(p.base)], ["حقوق حکمی (ناخالص)", nf(m.hk)], ["حقوق خالص کارمند (A)", nf(m.empNet)], ["نسبت B/A", m.empNet ? (p.B / m.empNet).toFixed(3) : "-"], ["نرخ سربار (از B) (درصد)", pf(p.over)], ["حاشیه سود خالص بر B (درصد)", pf(p.B ? m.net / p.B : 0)]];
     window._sum = [["دریافتی از کارفرما (B)", nf(p.B)], ["حقوق پایه", nf(p.base)], ["حقوق حکمی (ناخالص)", nf(m.hk)], ["حقوق خالص کارمند (A)", nf(m.empNet)]];
     const hmanual = $("method").value === "دستی" && $("mmode").value === "ساعتی";
     window._hr = hmanual ? { rate: num("hrate"), hours: num("hours"), src: "ورودی کاربر" } : { rate: m.hk / 176, hours: 176, src: "حقوق حکمی ÷ ۱۷۶" };
@@ -392,7 +393,7 @@
   };
   $("pr").onclick = () => {
     calc();
-    const h = '<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>گزارش</title><style>body{font-family:Tahoma,sans-serif;margin:12px;font-size:13px}table{width:100%;border-collapse:collapse}td{border:1px solid #ccc;padding:5px}td.n{direction:ltr;text-align:left}tr.sh td{background:#2E75B6;color:#fff;font-weight:700}tr.b td{font-weight:700}tr.g td{background:#E2EFDA}tr.y td{background:#FFD966}.ph{margin-bottom:10px}.no{display:none}@media print{.no{display:none}}button{padding:10px;margin-bottom:8px}</style><body><button class="no" style="display:block" onclick="print()">چاپ / ذخیره PDF</button><div class="ph">' + $("ph").innerHTML + "<br>نرخ حق‌الزحمه ساعتی: <b>" + nf(Math.round(window._hr.rate)) + " تومان</b> &nbsp; ساعات کار در ماه: <b>" + nf(window._hr.hours) + "</b> &nbsp; <span>(" + window._hr.src + ")</span></div><table>" + $("res").innerHTML + "</table></body></html>";
+    const h = '<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>خلاصه مدیریتی</title><style>@page{size:A4;margin:10mm}body{font-family:Tahoma,sans-serif;margin:0;font-size:13px}.half{height:138mm;max-height:138mm;overflow:hidden;padding:8px;box-sizing:border-box;border-bottom:1px dashed #999}h3{margin:0 0 6px;font-size:15px;color:#1F4E78}table{width:100%;border-collapse:collapse;margin-top:8px}td{border:1px solid #bbb;padding:7px 8px}td.n{direction:ltr;text-align:left;font-weight:700;width:40%}tr:nth-child(odd) td{background:#F2F7FC}.ph{font-size:12px;line-height:1.7}.no{display:none}button{padding:10px;margin:8px}@media print{.no{display:none!important}}</style><body><button class="no" style="display:block" onclick="print()">چاپ / ذخیره PDF</button><div class="half"><h3>خلاصه مدیریتی</h3><div class="ph">' + $("ph").innerHTML + "</div><table>" + window._ex.map((r) => "<tr><td>" + r[0] + '</td><td class="n">' + r[1] + "</td></tr>").join("") + "</table></div></body></html>";
     try {
       const w = window.open("", "_blank");
       if (w) {
